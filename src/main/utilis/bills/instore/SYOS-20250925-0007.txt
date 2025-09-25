@@ -1,0 +1,14 @@
+Bill No: SYOS-20250925-0007
+Date: 2025-09-25 13:37:03
+User: cashier
+Channel: SHELF
+
+----------------------------------------
+ITM001 Dilmah Tea 200g x1 = LKR 1,020.00
+
+Subtotal: LKR 1,200.00
+Discount: LKR 180.00
+Tax: LKR 0.00
+Total: LKR 1,020.00
+Paid via: CASH
+Paid: LKR 1,500.00  Change: LKR 480.00
