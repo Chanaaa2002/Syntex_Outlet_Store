@@ -33,6 +33,22 @@ public class MoveStockService implements MoveStockUseCase {
 
         // Get available batches and use FEFO picker to select which ones to use
         List<Batch> availableBatches = batchRepo.findByItemCodeOrderByExpiry(itemCode);
+
+        // Pre-check total available and fail fast with detailed info if insufficient
+        int totalAvailable = 0;
+        StringBuilder batchesInfo = new StringBuilder();
+        for (Batch b : availableBatches) {
+            totalAvailable += b.getQtyAvailable();
+            batchesInfo.append("#").append(b.getId()).append("=").append(b.getQtyAvailable()).append(", ");
+        }
+        if (!availableBatches.isEmpty() && batchesInfo.length() >= 2) batchesInfo.setLength(batchesInfo.length() - 2);
+
+        if (totalAvailable < qty) {
+            throw new RuntimeException("Insufficient stock available. Missing: " + (qty - totalAvailable) +
+                    ". Available: " + totalAvailable +
+                    (availableBatches.isEmpty() ? "" : ". Batches: " + batchesInfo));
+        }
+
         List<Batch> selectedBatches = fefoPicker.pickBatches(availableBatches, qty);
 
         int remainingToMove = qty;
@@ -46,10 +62,17 @@ public class MoveStockService implements MoveStockUseCase {
             int toTakeFromBatch = Math.min(remainingToMove, availableInBatch);
 
             // Update batch quantity
-            batchRepo.update(batch.getId(), batch.getPurchasedOn(),
-                           batch.getQtyInitial(),
-                           batch.getQtyAvailable() - toTakeFromBatch,
-                           batch.getExpiresOn());
+            int expectedQtyAfter = batch.getQtyAvailable() - toTakeFromBatch;
+            // Atomically decrease available qty in DB and get the persisted value back
+            int persistedQty;
+            try {
+                persistedQty = batchRepo.decreaseAvailable(batch.getId(), toTakeFromBatch);
+            } catch (RuntimeException ex) {
+                throw new RuntimeException("Failed to persist batch update for id=" + batch.getId() + ": " + ex.getMessage(), ex);
+            }
+            if (persistedQty != expectedQtyAfter) {
+                throw new RuntimeException("Failed to persist batch update for id=" + batch.getId() + ": expected qty_available=" + expectedQtyAfter + " but was=" + persistedQty);
+            }
 
             // Add to destination inventory using correct method name
             stockRepo.add(itemCode, destination, toTakeFromBatch);

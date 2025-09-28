@@ -15,6 +15,7 @@ import org.example.infrastructure.persistence.*;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import org.example.domain.enums.StockLocation;
+import java.sql.*;
 
 public final class Wiring {
 
@@ -59,6 +60,15 @@ public final class Wiring {
         this.cartService = new CartService(itemRepository, discountRepository, batchRepository);
         this.checkoutService = new CheckoutService(billRepository);
         this.reportService = new ReportService(billRepository, batchRepository, itemRepository, movementRepository, stockRepository);
+
+        // Ensure necessary tables exist (create if missing) to support persistence
+        try {
+            ensureBatchesTableExists();
+        } catch (Exception e) {
+            System.out.println("Warning: could not ensure batches table exists: " + e.getMessage());
+        }
+
+        // --- Seed sample data for demo runs (if no items present) ---
     }
 
     // Public getter methods for services
@@ -167,5 +177,24 @@ public final class Wiring {
 
     public static StockRepository stockRepository() {
         return getInstance().getStockRepository();
+    }
+
+    // Create batches table if it doesn't exist so save operations succeed
+    private void ensureBatchesTableExists() {
+        String sql = "CREATE TABLE IF NOT EXISTS batches (" +
+                "id BIGINT NOT NULL PRIMARY KEY, " +
+                "item_code VARCHAR(50) NOT NULL, " +
+                "purchased_on DATE NOT NULL, " +
+                "qty_initial INT NOT NULL, " +
+                "qty_available INT NOT NULL, " +
+                "expires_on DATE, " +
+                "CONSTRAINT fk_batches_item FOREIGN KEY (item_code) REFERENCES items(code) ON DELETE CASCADE" +
+                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+        try (Connection c = database.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.execute();
+        } catch (SQLException e) {
+            // If the DB connection cannot be used to create tables, warn and continue (app may be running in in-memory/test mode)
+            System.out.println("Could not create batches table: " + e.getMessage());
+        }
     }
 }

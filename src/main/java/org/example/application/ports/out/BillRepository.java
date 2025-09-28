@@ -13,9 +13,9 @@ public interface BillRepository {
     List<Bill> findAll();
     void deleteById(Long id);
 
-    // Method used by SalesReportService
+
     List<SalesReportItem> getSalesData(String startDate, String endDate);
 
-    // Method used by RevenueReportService
+
     List<RevenueReportItem> getRevenueData(String startDate, String endDate);
 }

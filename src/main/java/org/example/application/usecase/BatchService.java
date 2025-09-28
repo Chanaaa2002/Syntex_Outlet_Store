@@ -15,8 +15,8 @@ public class BatchService implements BatchUseCase {
 
     @Override
     public Batch addBatch(String itemCode, LocalDate purchasedOn, int qtyInitial, LocalDate expiresOn) {
-        // Generate a new ID - in real implementation this would be handled by the database
-        long id = System.currentTimeMillis();
+
+        long id = 0L;
         Batch batch = new Batch(id, itemCode, purchasedOn, qtyInitial, qtyInitial, expiresOn);
         return batchRepository.save(batch);
     }
@@ -37,5 +37,10 @@ public class BatchService implements BatchUseCase {
     // Method expected by integration test
     public Batch createBatch(String itemCode, LocalDate purchasedOn, int quantity, LocalDate expiresOn) {
         return addBatch(itemCode, purchasedOn, quantity, expiresOn);
+    }
+
+    @Override
+    public List<Batch> findAll() {
+        return batchRepository.findAll();
     }
 }

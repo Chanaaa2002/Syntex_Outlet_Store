@@ -7,5 +7,5 @@ public interface CartUseCase {
     void add(String itemCode, int qty);
     void remove(String itemCode);
     void clear();
-    List<CartItem> items();     // read-only snapshot
+    List<CartItem> items();
 }

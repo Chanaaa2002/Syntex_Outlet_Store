@@ -8,4 +8,5 @@ public interface BatchUseCase {
     Batch addBatch(String itemCode, LocalDate purchasedOn, int qtyInitial, LocalDate expiresOn);
     List<Batch> findByItemCode(String itemCode);
     Batch updateBatchQuantity(long batchId, int newQuantity);
+    List<Batch> findAll();
 }

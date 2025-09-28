@@ -8,6 +8,8 @@ import org.example.application.ports.in.ReportUseCase;
 import org.example.domain.enums.StockLocation;
 import org.example.domain.model.Batch;
 import org.example.domain.model.Item;
+import org.example.infrastructure.config.Wiring;
+import org.example.infrastructure.persistence.DatabaseBatchRepository;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -68,7 +70,8 @@ public class ManagerController {
                     default -> System.out.println("Invalid option");
                 }
             } catch (Exception e) {
-                System.out.println("⚠ " + e.getMessage());
+                System.out.println("Error: " + e.getMessage());
+                if (e.getCause() != null) System.out.println("Cause: " + e.getCause().getMessage());
             }
             System.out.println();
         }
@@ -104,7 +107,7 @@ public class ManagerController {
                     default -> System.out.println("Invalid option");
                 }
             } catch (Exception e) {
-                System.out.println("⚠ " + e.getMessage());
+                System.out.println("Error: " + e.getMessage());
             }
         }
     }
@@ -134,10 +137,29 @@ public class ManagerController {
     }
 
     private void listItems() {
-        System.out.println("Enter item code to search (or press Enter to skip):");
-        // Since we don't have a list method, we'll just show a message
-        System.out.println("Please enter an item code to search for a specific item.");
-        System.out.println("(List all functionality not implemented - need to add getAllItems() to ItemUseCase)");
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter item code to search (or press Enter to skip): ");
+        String code = sc.nextLine().trim();
+        if (code.isEmpty()) {
+            List<Item> allItems = items.getAllItems();
+            if (allItems.isEmpty()) {
+                System.out.println("No items found.");
+            } else {
+                System.out.println("All items:");
+                for (Item item : allItems) {
+                    System.out.printf("Code: %s, Name: %s, Price: %.2f, Restock level: %d\n",
+                        item.getCode(), item.getName(), item.getPrice(), item.getRestockLevel());
+                }
+            }
+        } else {
+            try {
+                Item item = items.findByCode(code);
+                System.out.printf("Code: %s, Name: %s, Price: %.2f, Restock level: %d\n",
+                    item.getCode(), item.getName(), item.getPrice(), item.getRestockLevel());
+            } catch (Exception e) {
+                System.out.println("Item not found: " + code);
+            }
+        }
     }
 
     // ---------- BATCHES ----------
@@ -159,7 +181,32 @@ public class ManagerController {
     }
 
     private void editBatch(Scanner sc) {
-        long id = readLong(sc, "Batch id");
+        System.out.print("Batch id or item code: ");
+        String input = sc.nextLine().trim();
+        long id;
+        try {
+            // try numeric id first
+            id = Long.parseLong(input);
+        } catch (NumberFormatException nfe) {
+            // treat as item code
+            String code = input.toUpperCase();
+            List<Batch> list = batches.findByItemCode(code);
+            if (list.isEmpty()) {
+                System.out.println("No batches found for item: " + code);
+                return;
+            }
+            if (list.size() == 1) {
+                id = list.get(0).getId();
+                System.out.println("Found single batch #" + id + " for item " + code);
+            } else {
+                System.out.println("Multiple batches found for " + code + ":");
+                for (Batch b : list) {
+                    System.out.printf("#%d | QTY_AVAILABLE=%d | PURCHASED=%s | EXPIRES=%s\n", b.getId(), b.getQtyAvailable(), b.getPurchasedOn(), b.getExpiresOn());
+                }
+                id = readLong(sc, "Batch id to edit");
+            }
+        }
+
         int newQty = readInt(sc, "New quantity available");
         batches.updateBatchQuantity(id, newQty);
         System.out.println("✓ Batch updated");
@@ -173,14 +220,30 @@ public class ManagerController {
     }
 
     private void listBatches(Scanner sc) {
-        String code = ask(sc, "Item code");
-        List<Batch> list = batches.findByItemCode(code);
+        // Prompt for item code; if blank, list all batches, otherwise list batches for that item
+        System.out.print("Enter item code to filter (or press Enter to list all batches): ");
+        String code = sc.nextLine().trim();
+        List<Batch> list;
+        if (code.isEmpty()) {
+            list = batches.findAll();
+        } else {
+            try {
+                // Ensure item exists, then fetch batches for that item
+                items.findByCode(code);
+                list = batches.findByItemCode(code);
+            } catch (Exception e) {
+                System.out.println("Item not found: " + code);
+                return;
+            }
+        }
+
         if (list.isEmpty()) {
-            System.out.println("(no active batches)");
+            System.out.println("(no batches)");
             return;
         }
-        list.forEach(b -> System.out.printf("#%d %s qty:%d exp:%s%n",
-                b.getId(), b.getPurchasedOn(), b.getQtyAvailable(), b.getExpiresOn()));
+        System.out.println("ID | ITEM | PURCHASED | QTY_INIT | QTY_AVAILABLE | EXPIRES");
+        list.forEach(b -> System.out.printf("#%d | %s | %s | %d | %d | %s%n",
+                b.getId(), b.getItemCode(), b.getPurchasedOn(), b.getQtyInitial(), b.getQtyAvailable(), b.getExpiresOn()));
     }
 
     // ---------- MOVE STOCK ----------
@@ -188,7 +251,7 @@ public class ManagerController {
     private void move(Scanner sc, StockLocation dest) {
         String code = ask(sc, "Item code");
         int qty = readInt(sc, "Qty to move to " + dest);
-        mover.move(code, qty, dest); // FEFO happens inside the use case
+        mover.move(code, qty, dest);
         System.out.println("✓ Moved " + qty + " of " + code + " to " + dest);
     }
 
@@ -205,7 +268,7 @@ public class ManagerController {
 
     private String ask(Scanner sc, String label) {
         System.out.print(label + ": ");
-        return sc.nextLine().trim();
+        return sc.nextLine().trim().toUpperCase();
     }
 
     private int readInt(Scanner sc, String label) {
@@ -232,5 +295,37 @@ public class ManagerController {
         System.out.print(label + ": ");
         String input = sc.nextLine().trim();
         return input.isEmpty() ? null : LocalDate.parse(input);
+    }
+
+    private void dbCheck(Scanner sc) {
+        try {
+            System.out.print("Enter item code to inspect (or blank for all): ");
+            String code = sc.nextLine().trim();
+
+            // If we can access the concrete repository, call its diagnostic helper
+            try {
+                org.example.application.ports.out.BatchRepository repo = Wiring.getInstance().getBatchRepository();
+                if (repo instanceof DatabaseBatchRepository dbr) {
+                    String diag = dbr.diagnostic(code.isEmpty() ? null : code);
+                    System.out.println(diag);
+                    return;
+                }
+            } catch (Exception ex) {
+                // ignore and fall back
+            }
+
+            // Fallback: list batches via the usecase
+            List<Batch> all = batches.findAll();
+            System.out.println("DB OK: found " + all.size() + " batches (showing first 10)");
+            int i = 0;
+            for (Batch b : all) {
+                System.out.printf("#%d | %s | QTY_AVAILABLE=%d\n", b.getId(), b.getItemCode(), b.getQtyAvailable());
+                if (++i >= 10) break;
+            }
+        } catch (Exception e) {
+            System.out.println("DB error: " + e.getMessage());
+            if (e.getCause() != null) System.out.println("Cause: " + e.getCause().getMessage());
+            e.printStackTrace(System.out);
+        }
     }
 }

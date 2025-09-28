@@ -14,9 +14,16 @@ public interface BatchRepository {
     List<Batch> findAll();
     void deleteById(Long id);
 
-    // Method used by MoveStockService
+
     void update(Long id, LocalDate purchasedOn, int qtyInitial, int qtyAvailable, LocalDate expiresOn);
 
-    // Method used by StockByBatchReportService
+    /**
+     * Atomically decrease the available quantity for a batch by the given amount.
+     * Returns the new qty_available after decrement. Throws RuntimeException if
+     * the operation failed (e.g., insufficient stock or DB error).
+     */
+    int decreaseAvailable(Long id, int amount);
+
+
     List<StockByBatchReportItem> getStockByBatch();
 }

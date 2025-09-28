@@ -4,6 +4,8 @@ import org.example.application.ports.in.ItemUseCase;
 import org.example.application.ports.out.ItemRepository;
 import org.example.domain.model.Item;
 
+import java.util.List;
+
 public class ItemService implements ItemUseCase {
     private final ItemRepository itemRepository;
 
@@ -33,6 +35,11 @@ public class ItemService implements ItemUseCase {
     @Override
     public void deleteItem(String code) {
         itemRepository.deleteByCode(code);
+    }
+
+    @Override
+    public List<Item> getAllItems() {
+        return itemRepository.findAll();
     }
 
     // Method expected by integration test

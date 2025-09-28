@@ -62,9 +62,17 @@ public class OnlineController {
     }
 
     private void browse() {
-        // Since ItemUseCase doesn't have a list method, we'll show a message
-        System.out.println("Browse functionality requires a list method in ItemUseCase interface.");
-        System.out.println("Please enter an item code to search for a specific item instead.");
+        List<Item> all = items.getAllItems();
+        if (all == null || all.isEmpty()) {
+            System.out.println("No items available.");
+            return;
+        }
+        System.out.println("CODE | NAME | PRICE | WEBSITE_STOCK");
+        for (Item it : all) {
+            int websiteStock = stock.getQty(it.getCode(), StockLocation.WEBSITE);
+            System.out.printf("%s | %s | LKR %.2f | %d%n",
+                    it.getCode(), it.getName(), it.getPrice(), websiteStock);
+        }
     }
 
     private void add(Scanner sc) {
