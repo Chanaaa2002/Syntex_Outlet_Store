@@ -5,16 +5,12 @@ import org.example.application.usecase.AuthService;
 import org.example.application.usecase.ReportService;
 
 import org.example.application.ports.out.UserRepository;
-import org.example.infrastructure.persistence.DatabaseUserRepository;
+import org.example.infrastructure.*;
 import org.example.application.ports.in.*;
 import org.example.application.ports.out.*;
 import org.example.application.usecase.*;
 import org.example.domain.policy.ExpiryFirstFefoPicker;
-import org.example.domain.policy.FefoPicker;
-import org.example.infrastructure.persistence.*;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import org.example.domain.enums.StockLocation;
+
 import java.sql.*;
 
 public final class Wiring {
@@ -58,7 +54,7 @@ public final class Wiring {
         this.itemService = new ItemService(itemRepository);
         this.batchService = new BatchService(batchRepository);
         this.cartService = new CartService(itemRepository, discountRepository, batchRepository);
-        this.checkoutService = new CheckoutService(billRepository);
+        this.checkoutService = new CheckoutService(billRepository, stockRepository);
         this.reportService = new ReportService(billRepository, batchRepository, itemRepository, movementRepository, stockRepository);
 
         // Ensure necessary tables exist (create if missing) to support persistence

@@ -9,7 +9,7 @@ import org.example.domain.enums.StockLocation;
 import org.example.domain.model.Batch;
 import org.example.domain.model.Item;
 import org.example.infrastructure.config.Wiring;
-import org.example.infrastructure.persistence.DatabaseBatchRepository;
+import org.example.infrastructure.DatabaseBatchRepository;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -258,10 +258,32 @@ public class ManagerController {
     // ---------- DISCOUNT ----------
 
     private void setDiscount(Scanner sc) {
-        long id = readLong(sc, "Batch id");
+        List<Batch> list = batches.findAll();
+
+        if (list.isEmpty()) {
+            System.out.println("No batches available. Please add a batch first.");
+            return;
+        }
+
+        System.out.println("\nAvailable Batches:");
+        System.out.println("----------------------------------------------------------------");
+        System.out.printf("%-10s %-15s %-15s %-15s%n",
+                "Batch ID", "Item Code", "Available Qty", "Expires On");
+        System.out.println("----------------------------------------------------------------");
+
+        list.forEach(batch -> System.out.printf("%-10d %-15s %-15d %-15s%n",
+                batch.getId(),
+                batch.getItemCode(),
+                batch.getQtyAvailable(),
+                batch.getExpiresOn()));
+
+        System.out.println("----------------------------------------------------------------");
+
+        long id = readLong(sc, "Enter Batch ID from the above list");
         double pct = readDouble(sc, "Discount % (0..100)");
+
         discounts.setForBatch(id, pct);
-        System.out.println("✓ Discount set");
+        System.out.println("✓ Discount set for batch #" + id);
     }
 
     // ---------- Helpers ----------

@@ -11,6 +11,10 @@ import java.util.List;
 
 public class ReportUseCaseImpl implements ReportUseCase {
 
+    private static final String DEFAULT_START_DATE = "1900-01-01";
+    private static final String DEFAULT_END_DATE = "2999-12-31";
+    private static final int DEFAULT_REORDER_THRESHOLD = 50;
+
     private final SalesReportService salesReportService;
     private final RevenueReportService revenueReportService;
     private final StockMovementReportService stockMovementReportService;
@@ -22,6 +26,23 @@ public class ReportUseCaseImpl implements ReportUseCase {
                              StockMovementReportService stockMovementReportService,
                              StockByBatchReportService stockByBatchReportService,
                              ReorderReportService reorderReportService) {
+
+        if (salesReportService == null) {
+            throw new IllegalArgumentException("SalesReportService cannot be null");
+        }
+        if (revenueReportService == null) {
+            throw new IllegalArgumentException("RevenueReportService cannot be null");
+        }
+        if (stockMovementReportService == null) {
+            throw new IllegalArgumentException("StockMovementReportService cannot be null");
+        }
+        if (stockByBatchReportService == null) {
+            throw new IllegalArgumentException("StockByBatchReportService cannot be null");
+        }
+        if (reorderReportService == null) {
+            throw new IllegalArgumentException("ReorderReportService cannot be null");
+        }
+
         this.salesReportService = salesReportService;
         this.revenueReportService = revenueReportService;
         this.stockMovementReportService = stockMovementReportService;
@@ -31,20 +52,17 @@ public class ReportUseCaseImpl implements ReportUseCase {
 
     @Override
     public List<SalesReportItem> getSalesReportData() {
-        String threshold = "50";
-        return salesReportService.generateReport(threshold, "");  // Passing the String threshold
+        return salesReportService.generateReport(DEFAULT_START_DATE, DEFAULT_END_DATE);
     }
 
     @Override
     public List<RevenueReportItem> getRevenueReportData() {
-        String threshold = "50";  // Example threshold as String
-        return revenueReportService.generateReport(threshold, "");  // Passing the String threshold
+        return revenueReportService.generateReport(DEFAULT_START_DATE, DEFAULT_END_DATE);
     }
 
     @Override
     public List<StockMovementReportItem> getStockMovementReportData() {
-        String threshold = "50";  // Example threshold as String
-        return stockMovementReportService.generateReport(threshold, "");  // Passing the String threshold
+        return stockMovementReportService.generateReport(DEFAULT_START_DATE, DEFAULT_END_DATE);
     }
 
     @Override
@@ -54,7 +72,6 @@ public class ReportUseCaseImpl implements ReportUseCase {
 
     @Override
     public List<StockItem> getReorderReportData() {
-        int threshold = 50;
-        return reorderReportService.generateReport(threshold);
+        return reorderReportService.generateReport(DEFAULT_REORDER_THRESHOLD);
     }
 }

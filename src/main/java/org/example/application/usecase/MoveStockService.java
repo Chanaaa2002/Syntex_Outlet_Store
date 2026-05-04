@@ -87,5 +87,14 @@ public class MoveStockService implements MoveStockUseCase {
         if (remainingToMove > 0) {
             throw new RuntimeException("Insufficient stock available. Missing: " + remainingToMove);
         }
+
+        // After moving stock to SHELF or WEBSITE, sync MAIN_STORE with remaining batch quantity
+        int remainingMainStoreQty = batchRepo.findByItemCode(itemCode)
+                .stream()
+                .mapToInt(Batch::getQtyAvailable)
+                .sum();
+
+        stockRepo.updateStock(itemCode, StockLocation.MAIN_STORE, remainingMainStoreQty);
     }
+
 }

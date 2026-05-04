@@ -36,3 +36,11 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+# Generated receipt files
+src/main/resources/bills/instore/*.txt
+src/main/resources/bills/online/*.txt
+
+# Keep folders
+!src/main/resources/bills/instore/.gitkeep
+!src/main/resources/bills/online/.gitkeep

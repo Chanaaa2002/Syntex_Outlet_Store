@@ -1,4 +1,4 @@
-package org.example.infrastructure.persistence;
+package org.example.infrastructure;
 
 import org.example.application.ports.out.BatchRepository;
 import org.example.domain.model.Batch;

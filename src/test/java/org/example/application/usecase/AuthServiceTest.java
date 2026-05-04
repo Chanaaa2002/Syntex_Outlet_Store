@@ -211,7 +211,7 @@ class AuthServiceTest {
             String password = "password123";
             User user = new User(1, username, password, Role.CUSTOMER);
 
-            when(userRepository.findByUsername("john_doe")).thenReturn(Optional.empty());
+
             when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
 
             // When
